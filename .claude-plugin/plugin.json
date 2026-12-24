@@ -1,0 +1,6 @@
+{
+  "name": "turn-recap",
+  "version": "0.1.0",
+  "description": "사용자·모델의 각 턴을 한 문장으로 요약해 기록하고, 입력창 위에 최근 3개를 보여준다. /turn-recap 으로 전체를 더 길게 본다.",
+  "types": "./types/index.d.ts"
+}
