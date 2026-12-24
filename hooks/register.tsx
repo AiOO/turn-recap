@@ -200,13 +200,26 @@ const record = async ($: Dollar, role: Role, id: string, text: string) => {
   await update(
     $,
     entries,
-    list =>
-      [...list.filter(one => one.id !== id), entry]
+    list => {
+      // 같은 id 를 다시 기록하면 맨 뒤로 옮긴다: 그 뒤의 번호를 하나씩 당긴다.
+      const old = list.find(one => one.id === id)
+      const rest = list
+        .filter(one => one.id !== id)
+        .map(one =>
+          old?.no !== undefined && one.no !== undefined && one.no > old.no
+            ? { ...one, no: one.no - 1 }
+            : one,
+        )
+      // 번호는 밀려난 항목까지 세어 이어 간다.
+      const no = (rest.at(-1)?.no ?? rest.length) + 1
+
+      return [...rest, { ...entry, no }]
         .slice(-KEEP)
         // 화면에서 밀려난 항목은 요약을 기다리지 않는다: 원문을 쌓아 두지 않는다.
         .map((one, index, all) =>
           one.isPending && index < all.length - RECENT ? settle(one, null) : one,
-        ),
+        )
+    },
     { lasts: 'transcript' },
   )
 
@@ -537,7 +550,9 @@ export const register: Register = on => {
       update($, expanded, ids =>
         ids.includes(id) ? ids.filter(one => one !== id) : [...ids, id].slice(-KEEP),
       )
-    const digits = String(list.length).length
+    // 줄 번호는 턴의 번호다: 번호가 없는 옛 항목은 목록의 순서로 센다.
+    const numberOf = (index: number) => list[index]?.no ?? index + 1
+    const digits = String(Math.max(0, ...list.map((_, index) => numberOf(index)))).length
     const side = digits
     // 번호 칸 + " | ". 오른쪽 한 칸은 폭 계산이 어긋날 때를 위해 비워 둔다.
     const room = Math.max(10, e.props.bodyColumns - side - 3 - 1)
@@ -545,7 +560,7 @@ export const register: Register = on => {
     const gutter = (index: number | null) => (
       <Box flexShrink={0}>
         <Text dimColor>
-          {index === null ? ' '.repeat(side) : String(index + 1).padStart(digits, '0').padStart(side)}
+          {index === null ? ' '.repeat(side) : String(numberOf(index)).padStart(digits, '0').padStart(side)}
           {' | '}
         </Text>
       </Box>
@@ -589,7 +604,7 @@ export const register: Register = on => {
                 <Button
                   key={one.id}
                   plain
-                  label={`${String(index + 1).padStart(digits, '0')}${isOpen ? '▼' : '▶\uFE0E'}`}
+                  label={`${String(numberOf(index)).padStart(digits, '0')}${isOpen ? '▼' : '▶\uFE0E'}`}
                   onPress={toggle(one.id)}
                 />
                 <Text dimColor>| </Text>

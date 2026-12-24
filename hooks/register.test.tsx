@@ -311,3 +311,19 @@ test('패널은 번호 칸을 두고, 펼친 항목은 줄마다 그 칸을 잇�
   expect(await pane.findAll({ type: 'Text', text: /^---\| $/ })).toHaveLength(10)
   await pane.unmount()
 })
+
+test('줄 번호는 밀려난 턴까지 세어 이어진다', async ($, on) => {
+  on('clock.now', () => ({ value: 1 }))
+  on('turn.start', (_, e) => ({ turnId: e.turnId }))
+
+  for (let i = 1; i <= 103; i += 1) {
+    await $.turn.start({ text: `점검 ${i}`, turnId: `t${i}` })
+  }
+
+  // 최근 100개만 남지만 번호는 4부터 103까지다.
+  const pane = await $.ui.mount(PANE)
+  expect(await pane.find({ type: 'Text', text: /^003 \| $/ })).toBeUndefined()
+  expect(await pane.find({ type: 'Text', text: /^004 \| $/ })).toBeDefined()
+  expect(await pane.find({ type: 'Text', text: /^103 \| $/ })).toBeDefined()
+  await pane.unmount()
+})
